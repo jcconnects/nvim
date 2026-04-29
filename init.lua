@@ -46,6 +46,11 @@ vim.keymap.set('n', '<C-S-h>', '<C-w>H', { desc = 'Move window to the left' })
 vim.keymap.set('n', '<C-S-l>', '<C-w>L', { desc = 'Move window to the right' })
 vim.keymap.set('n', '<C-S-j>', '<C-w>J', { desc = 'Move window to the lower' })
 vim.keymap.set('n', '<C-S-k>', '<C-w>K', { desc = 'Move window to the upper' })
+vim.keymap.set('n', '<leader>yp', function()
+  local path = vim.fn.expand '%:p'
+  vim.fn.setreg('+', path)
+  vim.notify('Copied: ' .. path)
+end, { desc = '[Y]ank file [p]ath' })
 
 -- Autocommands
 vim.api.nvim_create_autocmd('TextYankPost', {
@@ -89,8 +94,9 @@ vim.pack.add({
   { src = 'https://github.com/saghen/blink.cmp', version = 'v1.10.2' },
   { src = 'https://github.com/L3MON4D3/LuaSnip', version = 'v2.5.0' },
 
-  -- Formatting
+  -- Formatting & linting
   'https://github.com/stevearc/conform.nvim',
+  'https://github.com/mfussenegger/nvim-lint',
 
   -- Colorscheme
   'https://github.com/folke/tokyonight.nvim',
@@ -343,7 +349,7 @@ do
   }
 
   local ensure_installed = vim.tbl_keys(servers or {})
-  vim.list_extend(ensure_installed, { 'stylua' })
+  vim.list_extend(ensure_installed, { 'stylua', 'black', 'flake8', 'prettier', 'yamllint' })
   require('mason').setup {}
   require('mason-tool-installer').setup { ensure_installed = ensure_installed }
   require('mason-lspconfig').setup {
@@ -367,15 +373,28 @@ require('conform').setup {
     if disable_filetypes[vim.bo[bufnr].filetype] then
       return nil
     end
-    return { timeout_ms = 500, lsp_format = 'fallback' }
+    return { timeout_ms = 5000, lsp_format = 'fallback' }
   end,
   formatters_by_ft = {
     lua = { 'stylua' },
+    python = { 'black' },
+    yaml = { 'prettier' },
   },
 }
 vim.keymap.set('', '<leader>f', function()
   require('conform').format { async = true, lsp_format = 'fallback' }
 end, { desc = '[F]ormat buffer' })
+
+-- nvim-lint
+require('lint').linters_by_ft = {
+  python = { 'flake8' },
+  yaml = { 'yamllint' },
+}
+vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufEnter', 'InsertLeave' }, {
+  callback = function()
+    require('lint').try_lint()
+  end,
+})
 
 -- blink.cmp (autocompletion)
 require('blink.cmp').setup {

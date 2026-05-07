@@ -29,6 +29,11 @@ vim.o.inccommand = 'split'
 vim.o.cursorline = true
 vim.o.scrolloff = 10
 vim.o.confirm = true
+vim.o.foldmethod = 'expr'
+vim.o.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
+vim.o.foldlevel = 99
+vim.o.foldlevelstart = 99
+vim.o.foldenable = true
 
 -- Keymaps
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
@@ -73,6 +78,9 @@ vim.pack.add({
 
   -- Git signs in gutter
   'https://github.com/lewis6991/gitsigns.nvim',
+
+  -- Git integration
+  'https://github.com/tpope/vim-fugitive',
 
   -- Keybind hints
   'https://github.com/folke/which-key.nvim',
@@ -161,6 +169,18 @@ vim.keymap.set('n', '<leader>hd', function()
   require('gitsigns').diffthis()
 end, { desc = 'Diff this' })
 
+-- fugitive
+vim.keymap.set('n', '<leader>gs', '<cmd>Git<CR>', { desc = '[G]it [S]tatus' })
+vim.keymap.set('n', '<leader>gd', '<cmd>Gdiffsplit<CR>', { desc = '[G]it [D]iff split' })
+vim.keymap.set('n', '<leader>gb', '<cmd>Git blame<CR>', { desc = '[G]it [B]lame' })
+vim.keymap.set('n', '<leader>gl', '<cmd>Git log --oneline<CR>', { desc = '[G]it [L]og' })
+vim.keymap.set('n', '<leader>gp', '<cmd>Git push<CR>', { desc = '[G]it [P]ush' })
+vim.keymap.set('n', '<leader>gP', '<cmd>Git pull<CR>', { desc = '[G]it [P]ull' })
+vim.keymap.set('n', '<leader>gc', '<cmd>Git commit<CR>', { desc = '[G]it [C]ommit' })
+vim.keymap.set('n', '<leader>ga', '<cmd>Git add %<CR>', { desc = '[G]it [A]dd current file' })
+vim.keymap.set('n', '<leader>gw', '<cmd>Gwrite<CR>', { desc = '[G]it [W]rite (stage & save)' })
+vim.keymap.set('n', '<leader>ge', '<cmd>Gedit<CR>', { desc = '[G]it [E]dit (index version)' })
+
 -- which-key
 require('which-key').setup {
   delay = 0,
@@ -201,6 +221,7 @@ require('which-key').setup {
     { '<leader>s', group = '[S]earch' },
     { '<leader>t', group = '[T]oggle' },
     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
+    { '<leader>g', group = '[G]it' },
   },
 }
 

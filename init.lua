@@ -43,6 +43,28 @@ vim.keymap.set('n', '<leader>rr', function()
   vim.notify('Neovim config reloaded!', vim.log.levels.INFO)
 end, { desc = '[R]eload Neovim config' })
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit terminal mode' })
+
+-- Terminal toggle
+local term_buf = -1
+local term_win = -1
+local function toggle_terminal()
+  if vim.api.nvim_win_is_valid(term_win) then
+    vim.api.nvim_win_hide(term_win)
+    term_win = -1
+  elseif vim.api.nvim_buf_is_valid(term_buf) then
+    vim.cmd 'botright 15split'
+    term_win = vim.api.nvim_get_current_win()
+    vim.api.nvim_win_set_buf(term_win, term_buf)
+    vim.cmd 'startinsert'
+  else
+    vim.cmd 'botright 15split | terminal'
+    term_buf = vim.api.nvim_get_current_buf()
+    term_win = vim.api.nvim_get_current_win()
+    vim.cmd 'startinsert'
+  end
+end
+vim.keymap.set({ 'n', 't' }, '<C-\\>', toggle_terminal, { desc = 'Toggle terminal' })
+
 vim.keymap.set('n', '<C-h>', '<C-w><C-h>', { desc = 'Move focus to the left window' })
 vim.keymap.set('n', '<C-l>', '<C-w><C-l>', { desc = 'Move focus to the right window' })
 vim.keymap.set('n', '<C-j>', '<C-w><C-j>', { desc = 'Move focus to the lower window' })
@@ -56,6 +78,17 @@ vim.keymap.set('n', '<leader>yp', function()
   vim.fn.setreg('+', path)
   vim.notify('Copied: ' .. path)
 end, { desc = '[Y]ank file [p]ath' })
+vim.keymap.set('v', '<leader>yp', function()
+  local path = vim.fn.expand '%:p'
+  local start_line = vim.fn.line 'v'
+  local end_line = vim.fn.line '.'
+  if start_line > end_line then
+    start_line, end_line = end_line, start_line
+  end
+  local ref = start_line == end_line and string.format('@%s:%d', path, start_line) or string.format('@%s:%d-%d', path, start_line, end_line)
+  vim.fn.setreg('+', ref)
+  vim.notify('Copied: ' .. ref)
+end, { desc = '[Y]ank file [p]ath with line range' })
 
 -- Autocommands
 vim.api.nvim_create_autocmd('TextYankPost', {
@@ -75,6 +108,9 @@ vim.pack.add({
   -- Core utilities
   'https://github.com/NMAC427/guess-indent.nvim',
   'https://github.com/nvim-lua/plenary.nvim',
+
+  -- Treesitter parser manager
+  'https://github.com/romus204/tree-sitter-manager.nvim',
 
   -- Git signs in gutter
   'https://github.com/lewis6991/gitsigns.nvim',
@@ -457,18 +493,16 @@ do
   end
 end
 
--- Treesitter: native engine (Neovim 0.12+)
--- Bundled parsers: c, lua, markdown, markdown_inline, query, vim, vimdoc
--- Install extras with :TSInstall <lang> (requires tree-sitter-cli)
-vim.api.nvim_create_autocmd('FileType', {
-  group = vim.api.nvim_create_augroup('treesitter', { clear = true }),
-  callback = function(ev)
-    local ok, parser = pcall(vim.treesitter.get_parser, ev.buf)
-    if ok and parser then
-      vim.treesitter.start(ev.buf)
-    end
-  end,
-})
+-- Treesitter: tree-sitter-manager.nvim handles parser install + highlight
+-- Bundled parsers (always available): c, lua, markdown, markdown_inline, query, vim, vimdoc
+-- Manage parsers with :TSManager (i=install, x=remove, u=update)
+require('tree-sitter-manager').setup {
+  ensure_installed = { 'terraform' },
+  auto_install = false,
+  highlight = true,
+}
+
+vim.filetype.add { extension = { mdx = 'markdown' } }
 
 -- vimtex (globals must be set before plugin loads)
 vim.g.vimtex_view_method = 'general'

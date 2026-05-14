@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(rm /Users/jcconnects/.local/share/nvim/site/parser/terraform.dylib /Users/jcconnects/.local/share/nvim/site/parser/hcl.dylib)",
+      "Bash(rm -rf /Users/jcconnects/.local/share/nvim/site/queries/hcl)"
+    ]
+  }
+}

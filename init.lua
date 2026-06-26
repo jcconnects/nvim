@@ -34,6 +34,7 @@ vim.o.foldexpr = 'v:lua.vim.treesitter.foldexpr()'
 vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99
 vim.o.foldenable = true
+vim.opt.diffopt:append { 'linematch:60', 'algorithm:histogram', 'indent-heuristic' }
 
 -- Keymaps
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
@@ -117,6 +118,7 @@ vim.pack.add({
 
   -- Git integration
   'https://github.com/tpope/vim-fugitive',
+  'https://github.com/sindrets/diffview.nvim',
 
   -- Keybind hints
   'https://github.com/folke/which-key.nvim',
@@ -176,6 +178,8 @@ require('gitsigns').setup {
   },
   signcolumn = true,
   current_line_blame = false,
+  word_diff = false,
+  diff_opts = { algorithm = 'histogram', linematch = 60, indent_heuristic = true },
 }
 
 vim.keymap.set('n', ']h', function()
@@ -214,6 +218,20 @@ vim.keymap.set('n', '<leader>gc', '<cmd>Git commit<CR>', { desc = '[G]it [C]ommi
 vim.keymap.set('n', '<leader>ga', '<cmd>Git add %<CR>', { desc = '[G]it [A]dd current file' })
 vim.keymap.set('n', '<leader>gw', '<cmd>Gwrite<CR>', { desc = '[G]it [W]rite (stage & save)' })
 vim.keymap.set('n', '<leader>ge', '<cmd>Gedit<CR>', { desc = '[G]it [E]dit (index version)' })
+
+-- diffview
+require('diffview').setup {
+  enhanced_diff_hl = true,
+  view = {
+    default = { layout = 'diff2_horizontal' },
+    merge_tool = { layout = 'diff3_mixed' },
+    file_history = { layout = 'diff2_horizontal' },
+  },
+}
+vim.keymap.set('n', '<leader>gv', '<cmd>DiffviewOpen<CR>', { desc = '[G]it [V]iew diff' })
+vim.keymap.set('n', '<leader>gV', '<cmd>DiffviewClose<CR>', { desc = '[G]it [V]iew close' })
+vim.keymap.set('n', '<leader>gh', '<cmd>DiffviewFileHistory %<CR>', { desc = '[G]it file [H]istory' })
+vim.keymap.set('n', '<leader>gH', '<cmd>DiffviewFileHistory<CR>', { desc = '[G]it repo [H]istory' })
 
 -- which-key
 require('which-key').setup {

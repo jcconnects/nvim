@@ -157,6 +157,7 @@ vim.pack.add({
   'https://github.com/MeanderingProgrammer/render-markdown.nvim',
   'https://github.com/iamcco/markdown-preview.nvim',
   'https://github.com/epwalsh/obsidian.nvim',
+  'https://github.com/tadmccorkle/markdown.nvim',
 
   -- File explorer
   'https://github.com/stevearc/oil.nvim',
@@ -709,6 +710,24 @@ vim.api.nvim_create_autocmd('FileType', {
         },
       },
     }
+
+    require('markdown').setup {
+      mappings = {
+        inline_surround_toggle = false,
+        inline_surround_toggle_line = false,
+        inline_surround_delete = false,
+        inline_surround_change = false,
+        link_add = 'gla',
+        link_follow = 'gx',
+        go_curr_heading = false,
+        go_parent_heading = false,
+        go_next_heading = false,
+        go_prev_heading = false,
+      },
+    }
+
+    -- Open markdown-preview in the browser.
+    vim.keymap.set('n', '<leader>mp', '<cmd>MarkdownPreview<cr>', { desc = '[M]arkdown [P]review' })
   end,
 })
 

@@ -274,6 +274,7 @@ require('which-key').setup {
     { '<leader>t', group = '[T]oggle' },
     { '<leader>h', group = 'Git [H]unk', mode = { 'n', 'v' } },
     { '<leader>g', group = '[G]it' },
+    { '<leader>l', group = '[L]aTeX / LTeX' },
   },
 }
 
@@ -397,31 +398,54 @@ do
     },
   }
 
-  local capabilities = require('blink.cmp').get_lsp_capabilities()
-  local servers = {
-    pyright = {},
-    lua_ls = {
-      settings = {
-        Lua = { completion = { callSnippet = 'Replace' } },
-      },
-    },
-  }
+  -- Set capabilities globally for all servers.
+  vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
 
-  local ensure_installed = vim.tbl_keys(servers or {})
-  vim.list_extend(ensure_installed, { 'stylua', 'black', 'flake8', 'prettier', 'yamllint' })
-  require('mason').setup {}
-  require('mason-tool-installer').setup { ensure_installed = ensure_installed }
-  require('mason-lspconfig').setup {
-    ensure_installed = {},
-    automatic_installation = false,
-    handlers = {
-      function(server_name)
-        local server = servers[server_name] or {}
-        server.capabilities = vim.tbl_deep_extend('force', {}, capabilities, server.capabilities or {})
-        require('lspconfig')[server_name].setup(server)
-      end,
+  vim.lsp.config('lua_ls', {
+    settings = {
+      Lua = { completion = { callSnippet = 'Replace' } },
     },
+  })
+
+  local function ltex_project_settings()
+    local cwd = vim.fn.getcwd()
+    local cfg_path = cwd .. '/.ltex.json'
+    if vim.fn.filereadable(cfg_path) == 0 then
+      return {}
+    end
+    local ok, content = pcall(vim.fn.readfile, cfg_path)
+    if not ok then
+      return {}
+    end
+    local decoded_ok, decoded = pcall(vim.json.decode, table.concat(content, '\n'))
+    if not decoded_ok or type(decoded) ~= 'table' then
+      return {}
+    end
+    return decoded
+  end
+
+  vim.lsp.config('ltex_plus', {
+    filetypes = { 'tex', 'latex', 'bib', 'plaintex', 'markdown', 'rst', 'org' },
+    settings = {
+      ltex = vim.tbl_deep_extend('force', {
+        language = 'pt-BR',
+        additionalRules = {
+          enablePickyRules = true,
+          motherTongue = 'pt-BR',
+        },
+      }, ltex_project_settings()),
+    },
+  })
+
+  require('mason').setup {}
+  require('mason-tool-installer').setup {
+    ensure_installed = { 'pyright', 'lua_ls', 'stylua', 'black', 'flake8', 'prettier', 'yamllint' },
   }
+  -- mason-lspconfig auto-calls vim.lsp.enable() for all mason-installed servers.
+  require('mason-lspconfig').setup { automatic_enable = true }
+
+  -- ltex_plus (grammar/spell, brew PATH) is OFF by default.
+  -- Toggle on demand with <leader>lt in tex/markdown/etc. buffers.
 end
 
 -- conform (autoformat)
@@ -536,6 +560,107 @@ vim.keymap.set('n', '<leader>lv', '<cmd>VimtexView<CR>', { desc = '[L]aTeX [V]ie
 vim.keymap.set('n', '<leader>ls', '<cmd>VimtexStop<CR>', { desc = '[L]aTeX [S]top compilation' })
 vim.keymap.set('n', '<leader>lc', '<cmd>VimtexClean<CR>', { desc = '[L]aTeX [C]lean auxiliary files' })
 vim.keymap.set('n', '<leader>le', '<cmd>VimtexErrors<CR>', { desc = '[L]aTeX show [E]rrors' })
+
+-- LTeX project dictionary helpers
+do
+  local function find_repo_root(start)
+    return vim.fs.root(start or 0, { '.ltex.json', '.ltex', '.git' })
+  end
+
+  local function add_words_to_dict(words)
+    local root = find_repo_root(vim.api.nvim_buf_get_name(0))
+    if not root then
+      vim.notify('LTeX dict: repo root not found (.ltex / scripts / .git)', vim.log.levels.WARN)
+      return
+    end
+    local script = root .. '/scripts/add-words.sh'
+    if vim.fn.executable(script) == 0 then
+      vim.notify('LTeX dict: ' .. script .. ' not found or not executable', vim.log.levels.WARN)
+      return
+    end
+    local cmd = { script }
+    vim.list_extend(cmd, words)
+    local result = vim.system(cmd, { cwd = root, text = true }):wait()
+    if result.code ~= 0 then
+      vim.notify('LTeX dict add failed:\n' .. (result.stderr or ''), vim.log.levels.ERROR)
+      return
+    end
+    vim.notify('LTeX dict: added ' .. table.concat(words, ', '), vim.log.levels.INFO)
+    for _, client in ipairs(vim.lsp.get_clients { name = 'ltex_plus' }) do
+      client:stop()
+    end
+    vim.defer_fn(function()
+      vim.cmd 'edit'
+    end, 300)
+  end
+
+  local function get_visual_selection()
+    local s_start = vim.fn.getpos "'<"
+    local s_end = vim.fn.getpos "'>"
+    local lines = vim.api.nvim_buf_get_text(0, s_start[2] - 1, s_start[3] - 1, s_end[2] - 1, s_end[3], {})
+    return table.concat(lines, ' ')
+  end
+
+  local ltex_ft = { 'tex', 'latex', 'plaintex', 'bib', 'markdown', 'rst', 'org' }
+  vim.api.nvim_create_autocmd('FileType', {
+    pattern = ltex_ft,
+    callback = function(args)
+      vim.keymap.set('n', '<leader>la', function()
+        local word = vim.fn.expand '<cword>'
+        if word == '' then
+          vim.notify('LTeX dict: no word under cursor', vim.log.levels.WARN)
+          return
+        end
+        add_words_to_dict { word }
+      end, { buffer = args.buf, desc = 'LTeX [A]dd word under cursor to dict' })
+
+      vim.keymap.set('v', '<leader>la', function()
+        vim.cmd 'normal! \27' -- exit visual to populate '< '>
+        local sel = get_visual_selection()
+        if sel == '' then
+          return
+        end
+        local words = {}
+        for w in sel:gmatch '%S+' do
+          table.insert(words, w)
+        end
+        if #words == 0 then
+          return
+        end
+        add_words_to_dict(words)
+      end, { buffer = args.buf, desc = 'LTeX [A]dd selection to dict' })
+
+      vim.keymap.set('n', '<leader>lA', function()
+        vim.ui.input({ prompt = 'Add word(s) to LTeX dict: ' }, function(input)
+          if not input or input == '' then
+            return
+          end
+          local words = {}
+          for w in input:gmatch '%S+' do
+            table.insert(words, w)
+          end
+          add_words_to_dict(words)
+        end)
+      end, { buffer = args.buf, desc = 'LTeX [A]dd word(s) via prompt' })
+
+      vim.keymap.set('n', '<leader>lt', function()
+        local clients = vim.lsp.get_clients { name = 'ltex_plus' }
+        if #clients > 0 then
+          for _, client in ipairs(clients) do
+            client:stop()
+          end
+          vim.notify('LTeX: grammar/spell check OFF', vim.log.levels.INFO)
+        elseif vim.fn.executable 'ltex-ls-plus' == 1 then
+          vim.lsp.enable 'ltex_plus'
+          vim.cmd 'edit' -- re-trigger LspAttach for current buffer
+          vim.notify('LTeX: grammar/spell check ON', vim.log.levels.INFO)
+        else
+          vim.notify('LTeX: ltex-ls-plus not found in PATH', vim.log.levels.WARN)
+        end
+      end, { buffer = args.buf, desc = 'LTeX [T]oggle grammar/spell check' })
+    end,
+  })
+end
 
 -- render-markdown: configured eagerly so it is OFF before any markdown buffer
 -- attaches (setting this in the lazy FileType autocmd renders once first, which

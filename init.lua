@@ -89,6 +89,7 @@ vim.keymap.set('v', '<leader>yp', function()
   local ref = start_line == end_line and string.format('@%s:%d', path, start_line) or string.format('@%s:%d-%d', path, start_line, end_line)
   vim.fn.setreg('+', ref)
   vim.notify('Copied: ' .. ref)
+  vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'n', false)
 end, { desc = '[Y]ank file [p]ath with line range' })
 
 -- Autocommands

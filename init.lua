@@ -122,9 +122,7 @@ vim.pack.add({
   'https://github.com/folke/which-key.nvim',
 
   -- Fuzzy finder
-  'https://github.com/nvim-telescope/telescope.nvim',
-  { src = 'https://github.com/nvim-telescope/telescope-fzf-native.nvim', name = 'telescope-fzf-native' },
-  { src = 'https://github.com/nvim-telescope/telescope-ui-select.nvim', name = 'telescope-ui-select' },
+  'https://github.com/ibhagwan/fzf-lua',
   { src = 'https://github.com/nvim-tree/nvim-web-devicons', name = 'nvim-web-devicons' },
 
   -- LSP
@@ -261,59 +259,45 @@ require('which-key').setup {
   },
 }
 
--- telescope
+-- fzf-lua
 do
-  require('telescope').setup {
-    defaults = {
-      file_ignore_patterns = {
-        '^%.git/',
-        '^node_modules/',
-        '^%.venv/',
-        '^venv/',
-        '^build/',
-        '^dist/',
-      },
+  local fzf = require 'fzf-lua'
+  fzf.setup {
+    'default-title',
+    files = {
       hidden = true,
-      respect_gitignore = true,
+      no_ignore = false,
     },
-    pickers = {
-      find_files = {
-        hidden = true,
-        no_ignore = false,
-      },
+    grep = {
+      hidden = true,
+      rg_glob = true,
     },
-    extensions = {
-      ['ui-select'] = {
-        require('telescope.themes').get_dropdown(),
-      },
+    defaults = {
+      file_ignore_patterns = { '%.git/', 'node_modules/', '%.venv/', 'venv/', 'build/', 'dist/' },
     },
   }
+  fzf.register_ui_select()
 
-  pcall(require('telescope').load_extension, 'fzf')
-  pcall(require('telescope').load_extension, 'ui-select')
-
-  local builtin = require 'telescope.builtin'
-  vim.keymap.set('n', '<leader>sh', builtin.help_tags, { desc = '[S]earch [H]elp' })
-  vim.keymap.set('n', '<leader>sk', builtin.keymaps, { desc = '[S]earch [K]eymaps' })
-  vim.keymap.set('n', '<leader>sf', builtin.find_files, { desc = '[S]earch [F]iles' })
-  vim.keymap.set('n', '<leader>ss', builtin.builtin, { desc = '[S]earch [S]elect Telescope' })
-  vim.keymap.set('n', '<leader>sw', builtin.grep_string, { desc = '[S]earch current [W]ord' })
-  vim.keymap.set('n', '<leader>sg', builtin.live_grep, { desc = '[S]earch by [G]rep' })
-  vim.keymap.set('n', '<leader>sd', builtin.diagnostics, { desc = '[S]earch [D]iagnostics' })
-  vim.keymap.set('n', '<leader>sr', builtin.resume, { desc = '[S]earch [R]esume' })
-  vim.keymap.set('n', '<leader>s.', builtin.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
-  vim.keymap.set('n', '<leader><leader>', builtin.buffers, { desc = '[ ] Find existing buffers' })
+  vim.keymap.set('n', '<leader>sh', fzf.helptags, { desc = '[S]earch [H]elp' })
+  vim.keymap.set('n', '<leader>sk', fzf.keymaps, { desc = '[S]earch [K]eymaps' })
+  vim.keymap.set('n', '<leader>sf', fzf.files, { desc = '[S]earch [F]iles' })
+  vim.keymap.set('n', '<leader>ss', fzf.builtin, { desc = '[S]earch [S]elect Picker' })
+  vim.keymap.set('n', '<leader>sw', fzf.grep_cword, { desc = '[S]earch current [W]ord' })
+  vim.keymap.set('n', '<leader>sg', function()
+    fzf.live_grep { no_ignore = true, hidden = true }
+  end, { desc = '[S]earch by [G]rep' })
+  vim.keymap.set('n', '<leader>sd', fzf.diagnostics_document, { desc = '[S]earch [D]iagnostics' })
+  vim.keymap.set('n', '<leader>sr', fzf.resume, { desc = '[S]earch [R]esume' })
+  vim.keymap.set('n', '<leader>s.', fzf.oldfiles, { desc = '[S]earch Recent Files ("." for repeat)' })
+  vim.keymap.set('n', '<leader><leader>', fzf.buffers, { desc = '[ ] Find existing buffers' })
   vim.keymap.set('n', '<leader>/', function()
-    builtin.current_buffer_fuzzy_find(require('telescope.themes').get_dropdown {
-      winblend = 10,
-      previewer = false,
-    })
+    fzf.lgrep_curbuf()
   end, { desc = '[/] Fuzzily search in current buffer' })
   vim.keymap.set('n', '<leader>s/', function()
-    builtin.live_grep { grep_open_files = true, prompt_title = 'Live Grep in Open Files' }
+    fzf.live_grep { resume = false, search_paths = vim.tbl_map(vim.api.nvim_buf_get_name, vim.api.nvim_list_bufs()) }
   end, { desc = '[S]earch [/] in Open Files' })
   vim.keymap.set('n', '<leader>sn', function()
-    builtin.find_files { cwd = vim.fn.stdpath 'config' }
+    fzf.files { cwd = vim.fn.stdpath 'config' }
   end, { desc = '[S]earch [N]eovim files' })
 end
 
@@ -336,13 +320,13 @@ do
 
       map('grn', vim.lsp.buf.rename, '[R]e[n]ame')
       map('gra', vim.lsp.buf.code_action, '[G]oto Code [A]ction', { 'n', 'x' })
-      map('grr', require('telescope.builtin').lsp_references, '[G]oto [R]eferences')
-      map('gri', require('telescope.builtin').lsp_implementations, '[G]oto [I]mplementation')
-      map('grd', require('telescope.builtin').lsp_definitions, '[G]oto [D]efinition')
+      map('grr', require('fzf-lua').lsp_references, '[G]oto [R]eferences')
+      map('gri', require('fzf-lua').lsp_implementations, '[G]oto [I]mplementation')
+      map('grd', require('fzf-lua').lsp_definitions, '[G]oto [D]efinition')
       map('grD', vim.lsp.buf.declaration, '[G]oto [D]eclaration')
-      map('gO', require('telescope.builtin').lsp_document_symbols, 'Open Document Symbols')
-      map('gW', require('telescope.builtin').lsp_dynamic_workspace_symbols, 'Open Workspace Symbols')
-      map('grt', require('telescope.builtin').lsp_type_definitions, '[G]oto [T]ype Definition')
+      map('gO', require('fzf-lua').lsp_document_symbols, 'Open Document Symbols')
+      map('gW', require('fzf-lua').lsp_live_workspace_symbols, 'Open Workspace Symbols')
+      map('grt', require('fzf-lua').lsp_typedefs, '[G]oto [T]ype Definition')
 
       local client = vim.lsp.get_client_by_id(event.data.client_id)
       if client and client:supports_method(vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then

@@ -463,6 +463,13 @@ require('conform').setup {
     lua = { 'stylua' },
     python = { 'black' },
     yaml = { 'prettier' },
+    json = { 'prettier' },
+    jsonc = { 'prettier' },
+    cucumber = { 'prettier' },
+    markdown = { 'prettier' },
+  },
+  formatters = {
+    prettier = { prefer_local = 'node_modules/.bin' },
   },
 }
 vim.keymap.set('', '<leader>f', function()
@@ -470,13 +477,20 @@ vim.keymap.set('', '<leader>f', function()
 end, { desc = '[F]ormat buffer' })
 
 -- nvim-lint
-require('lint').linters_by_ft = {
+local lint = require('lint')
+lint.linters_by_ft = {
   python = { 'flake8' },
   yaml = { 'yamllint' },
 }
+
 vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufEnter', 'InsertLeave' }, {
   callback = function()
-    require('lint').try_lint()
+    -- Run flake8 from the buffer's project root so it finds .flake8 /
+    -- pyproject.toml regardless of nvim's cwd. This nvim-lint version expects
+    -- `cwd` to be a string, so compute it per-buffer right before linting.
+    lint.linters.flake8.cwd =
+      vim.fs.root(0, { '.flake8', 'setup.cfg', 'tox.ini', 'pyproject.toml', '.git' })
+    lint.try_lint()
   end,
 })
 
@@ -529,9 +543,12 @@ require('tree-sitter-manager').setup {
   highlight = true,
 }
 
+vim.treesitter.language.register('gherkin', 'cucumber')
+
 vim.filetype.add { extension = { mdx = 'markdown' } }
 
 -- vimtex (globals must be set before plugin loads)
+vim.g.vimtex_syntax_enabled = 0 -- Treesitter handles syntax; silence startup warning
 vim.g.vimtex_view_method = 'general'
 vim.g.vimtex_compiler_method = 'latexmk'
 vim.g.vimtex_compiler_latexmk = {

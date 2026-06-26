@@ -537,13 +537,19 @@ vim.keymap.set('n', '<leader>ls', '<cmd>VimtexStop<CR>', { desc = '[L]aTeX [S]to
 vim.keymap.set('n', '<leader>lc', '<cmd>VimtexClean<CR>', { desc = '[L]aTeX [C]lean auxiliary files' })
 vim.keymap.set('n', '<leader>le', '<cmd>VimtexErrors<CR>', { desc = '[L]aTeX show [E]rrors' })
 
+-- render-markdown: configured eagerly so it is OFF before any markdown buffer
+-- attaches (setting this in the lazy FileType autocmd renders once first, which
+-- desyncs the toggle state). Toggle on demand with <leader>tm.
+require('render-markdown').setup { enabled = false }
+vim.keymap.set('n', '<leader>tm', '<cmd>RenderMarkdown toggle<cr>', { desc = '[T]oggle [M]arkdown rendering' })
+
 -- Markdown plugins (lazy-loaded on FileType markdown)
 vim.api.nvim_create_autocmd('FileType', {
   pattern = 'markdown',
   once = true,
   callback = function()
-    require('render-markdown').setup {}
-
+    -- markdown-preview: install binary if missing; preview opens only on
+    -- :MarkdownPreview (<leader>mp), never automatically.
     if vim.fn.executable(vim.fn.stdpath 'data' .. '/nvim/site/pack/core/opt/markdown-preview.nvim/app/bin/markdown-preview-darwin') == 0 then
       vim.call('mkdp#util#install', true)
     end

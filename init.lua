@@ -39,6 +39,11 @@ vim.opt.diffopt:append { 'linematch:60', 'algorithm:histogram', 'indent-heuristi
 -- Keymaps
 vim.keymap.set('n', '<Esc>', '<cmd>nohlsearch<CR>')
 vim.keymap.set('n', '<leader>q', vim.diagnostic.setloclist, { desc = 'Open diagnostic [Q]uickfix list' })
+vim.keymap.set('n', '<leader>td', function()
+  local on = not vim.diagnostic.is_enabled()
+  vim.diagnostic.enable(on)
+  vim.notify('Diagnostics ' .. (on and 'enabled' or 'disabled'), vim.log.levels.INFO)
+end, { desc = '[T]oggle [D]iagnostics' })
 vim.keymap.set('n', '<leader>rr', function()
   vim.cmd('source ' .. vim.fn.stdpath 'config' .. '/init.lua')
   vim.notify('Neovim config reloaded!', vim.log.levels.INFO)

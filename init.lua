@@ -97,6 +97,82 @@ vim.keymap.set('v', '<leader>yp', function()
   vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'n', false)
 end, { desc = '[Y]ank file [p]ath with line range' })
 
+-- Convert a git remote (ssh or https) into an https web base URL, e.g.
+-- git@github.com:user/repo.git -> https://github.com/user/repo
+local function remote_to_web(remote)
+  remote = remote:gsub('%.git$', '')
+  -- scp-style ssh: git@host:owner/repo
+  local host, owner_repo = remote:match '^[%w%-%.]+@([^:]+):(.+)$'
+  if host then
+    return 'https://' .. host .. '/' .. owner_repo
+  end
+  -- ssh:// or https:// URL: strip scheme and any user@ / port
+  local rest = remote:match '^%w+://(.+)$'
+  if rest then
+    rest = rest:gsub('^[^@/]+@', '') -- drop user@
+    local h, path = rest:match '^([^/:]+):?%d*/(.+)$'
+    if h then
+      return 'https://' .. h .. '/' .. path
+    end
+  end
+  return nil
+end
+
+-- Yank the git remote (GitHub-style) URL for the current file to the clipboard.
+-- Builds the URL locally from git data (no network / no `gh`), so it is instant.
+-- `permalink` pins the URL to the current commit SHA instead of the branch.
+-- `range` (a {start, end} pair) anchors the URL to those lines.
+local function yank_git_url(permalink, range)
+  local path = vim.fn.expand '%:p'
+  if path == '' then
+    vim.notify('No file in this buffer', vim.log.levels.WARN)
+    return
+  end
+  local dir = vim.fn.fnamemodify(path, ':h')
+
+  -- One git process: toplevel, remote URL, and the ref (SHA or branch), newline-separated.
+  local ref_cmd = permalink and 'git rev-parse HEAD' or 'git symbolic-ref --quiet --short HEAD || git rev-parse HEAD'
+  local res = vim
+    .system({ 'sh', '-c', 'git rev-parse --show-toplevel && git remote get-url origin && ' .. ref_cmd }, { cwd = dir, text = true })
+    :wait()
+  if res.code ~= 0 then
+    vim.notify('Not a git repo, or no `origin` remote', vim.log.levels.WARN)
+    return
+  end
+  local root, remote, ref = res.stdout:match '^(.-)\n(.-)\n(.-)%s*$'
+  local base = remote and remote_to_web(vim.trim(remote))
+  if not base then
+    vim.notify('Unsupported remote URL: ' .. tostring(remote), vim.log.levels.WARN)
+    return
+  end
+
+  local rel = path:sub(#root + 2) -- strip "root/" prefix
+  local url = string.format('%s/blob/%s/%s', base, ref, rel)
+  if range then
+    local s, e = range[1], range[2]
+    if s > e then
+      s, e = e, s
+    end
+    url = url .. (s == e and string.format('#L%d', s) or string.format('#L%d-L%d', s, e))
+  end
+
+  vim.fn.setreg('+', url)
+  vim.notify('Copied: ' .. url)
+end
+
+vim.keymap.set('n', '<leader>yg', function()
+  yank_git_url(false)
+end, { desc = '[Y]ank [g]it URL (branch)' })
+vim.keymap.set('n', '<leader>yG', function()
+  yank_git_url(true)
+end, { desc = '[Y]ank [G]it URL (permalink)' })
+vim.keymap.set('v', '<leader>yg', function()
+  yank_git_url(false, { vim.fn.line 'v', vim.fn.line '.' })
+end, { desc = '[Y]ank [g]it URL (branch, range)' })
+vim.keymap.set('v', '<leader>yG', function()
+  yank_git_url(true, { vim.fn.line 'v', vim.fn.line '.' })
+end, { desc = '[Y]ank [G]it URL (permalink, range)' })
+
 -- Autocommands
 vim.api.nvim_create_autocmd('TextYankPost', {
   desc = 'Highlight when yanking (copying) text',

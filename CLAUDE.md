@@ -28,7 +28,6 @@ Single-file configuration based on kickstart.nvim. Everything — options, keyma
 - **Treesitter:** Native Neovim 0.12 engine. Bundled parsers: c, lua, markdown, markdown_inline, query, vim, vimdoc. Install extras with `:TSInstall <lang>`.
 - **Fuzzy finding:** Telescope with fzf-native and ui-select extensions.
 - **Markdown:** render-markdown.nvim + markdown-preview.nvim + obsidian.nvim — all three loaded together in a single `FileType markdown` autocommand. Obsidian workspaces point to iCloud vaults.
-- **LaTeX:** vimtex with latexmk, output in `build/`. Globals must be set before plugin loads (already handled in `init.lua`).
 - **File explorer:** oil.nvim as default explorer. `<leader>e` opens oil; `<leader>o` inside oil opens the file under cursor with the system app (e.g. Preview for PDFs).
 - **Git:** gitsigns for gutter signs (no keymaps configured beyond defaults).
 - **Highlight colors:** Set after `vim.cmd.colorscheme` to avoid being overwritten. Currently `GitSignsAdd` is set to `#9ece6a`.

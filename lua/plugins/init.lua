@@ -1,0 +1,16 @@
+vim.loader.enable()
+
+require 'plugins.guess-indent'
+require 'plugins.git'
+require 'plugins.which-key'
+require 'plugins.fzf'
+require 'plugins.blink'
+require 'plugins.lsp'
+require 'plugins.conform'
+require 'plugins.lint'
+require 'plugins.colorscheme'
+require 'plugins.todo-comments'
+require 'plugins.mini'
+require 'plugins.treesitter'
+require 'plugins.markdown'
+require 'plugins.oil'

@@ -94,8 +94,22 @@ do
 
   require('mason').setup {}
   require('mason-tool-installer').setup {
-    ensure_installed = { 'pyright', 'lua_ls', 'stylua', 'black', 'flake8', 'prettier', 'yamllint', 'terraformls' },
+    ensure_installed = { 'pyright', 'lua_ls', 'stylua', 'black', 'flake8', 'prettier', 'yamllint', 'terraformls', 'gopls' },
   }
   -- mason-lspconfig auto-calls vim.lsp.enable() for all mason-installed servers.
   require('mason-lspconfig').setup { automatic_enable = true }
+
+  -- gopls: attach to Go-template files too. Our .tmpl files open as the builtin
+  -- 'template' filetype (see plugins/treesitter.lua), which isn't in gopls'
+  -- default filetypes { go, gomod, gowork, gotmpl }. Setting `filetypes` in
+  -- lsp/gopls.lua does NOT work — nvim-lspconfig ships its own lsp/gopls.lua on
+  -- the runtimepath and its `filetypes` list clobbers ours. So append here,
+  -- after everything else has registered, merging onto the resolved list.
+  do
+    local ft = vim.lsp.config.gopls.filetypes or { 'go', 'gomod', 'gowork', 'gotmpl' }
+    if not vim.tbl_contains(ft, 'template') then
+      table.insert(ft, 'template')
+      vim.lsp.config('gopls', { filetypes = ft })
+    end
+  end
 end

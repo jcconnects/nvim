@@ -2,7 +2,8 @@
 vim.pack.add {
   -- Markdown & notes
   'https://github.com/MeanderingProgrammer/render-markdown.nvim',
-  'https://github.com/iamcco/markdown-preview.nvim',
+  'https://github.com/selimacerbas/mdkite.nvim',
+  'https://github.com/selimacerbas/kitehost.nvim',
   'https://github.com/epwalsh/obsidian.nvim',
   'https://github.com/tadmccorkle/markdown.nvim',
 }
@@ -19,12 +20,6 @@ vim.api.nvim_create_autocmd('FileType', {
   pattern = 'markdown',
   once = true,
   callback = function()
-    -- markdown-preview: install binary if missing; preview opens only on
-    -- :MarkdownPreview (<leader>mp), never automatically.
-    if vim.fn.executable(vim.fn.stdpath 'data' .. '/nvim/site/pack/core/opt/markdown-preview.nvim/app/bin/markdown-preview-darwin') == 0 then
-      vim.call('mkdp#util#install', true)
-    end
-
     require('obsidian').setup {
       workspaces = {
         {
@@ -53,7 +48,7 @@ vim.api.nvim_create_autocmd('FileType', {
       },
     }
 
-    -- Open markdown-preview in the browser.
-    vim.keymap.set('n', '<leader>mp', '<cmd>MarkdownPreview<cr>', { desc = '[M]arkdown [P]review' })
+    -- Toggle mdkite live preview in the browser.
+    vim.keymap.set('n', '<leader>mp', '<cmd>MdKite toggle<cr>', { desc = '[M]arkdown [P]review' })
   end,
 })

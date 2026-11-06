@@ -27,7 +27,7 @@ Single-file configuration based on kickstart.nvim. Everything — options, keyma
 - **Formatting:** `conform.nvim` — formats on save for Lua (`stylua`), LSP fallback for other filetypes. Manual: `<leader>f`.
 - **Treesitter:** Native Neovim 0.12 engine. Bundled parsers: c, lua, markdown, markdown_inline, query, vim, vimdoc. Install extras with `:TSInstall <lang>`.
 - **Fuzzy finding:** Telescope with fzf-native and ui-select extensions.
-- **Markdown:** render-markdown.nvim + markdown-preview.nvim + obsidian.nvim — all three loaded together in a single `FileType markdown` autocommand. Obsidian workspaces point to iCloud vaults.
+- **Markdown:** render-markdown.nvim (set up eagerly, off by default, `<leader>tm` toggles) + mdkite.nvim (live browser preview, pure Lua via kitehost.nvim, `<leader>mp` toggles `:MdKite`) + obsidian.nvim + markdown.nvim. Obsidian, markdown.nvim and the `<leader>mp` map are set up in a single `FileType markdown` autocommand in `lua/plugins/markdown.lua`. Obsidian workspaces point to iCloud vaults.
 - **File explorer:** oil.nvim as default explorer. `<leader>e` opens oil; `<leader>o` inside oil opens the file under cursor with the system app (e.g. Preview for PDFs).
 - **Git:** gitsigns for gutter signs (no keymaps configured beyond defaults).
 - **Highlight colors:** Set after `vim.cmd.colorscheme` to avoid being overwritten. Currently `GitSignsAdd` is set to `#9ece6a`.
